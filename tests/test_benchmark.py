@@ -44,6 +44,7 @@ def test_benchmark_produces_one_row_per_method_k_and_patient():
     assert not patients.duplicated(["method_id", "n_habitats", "patient_id"]).any()
     assert set(patients.loc[patients["patient_id"] == "P011", "status"]) == {"failed_too_few_voxels"}
     assert patients.loc[patients["status"] == "success", "silhouette"].notna().all()
+    assert (patients.loc[patients["status"] == "success", "mean_pieces_per_habitat"] >= 1).all()
 
     stability = tables["stability_metrics"]
     assert set(stability["stability_type"]) == {"training_subset_stability", "seed_stability", "deterministic_check"}

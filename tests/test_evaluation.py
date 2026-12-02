@@ -4,7 +4,12 @@ from sklearn.metrics import calinski_harabasz_score, davies_bouldin_score, silho
 
 from conftest import requires_cuda
 from habitat_analysis.data_models import AssignmentSet, SplitResult, SplitStatus
-from habitat_analysis.evaluation import adjusted_rand_stability, habitat_availability, separation_metrics
+from habitat_analysis.evaluation import (
+    adjusted_rand_stability,
+    habitat_availability,
+    habitat_fragmentation,
+    separation_metrics,
+)
 
 
 def labelled_data(n_features):
@@ -68,3 +73,14 @@ def test_habitat_availability_denominator_is_successful_transforms_times_k():
     assert summary["pct_patients_with_empty_habitat"] == 50.0
     assert summary["n_tiny_habitats"] == 1  # the 5-voxel habitat; 10 is not below the 10-voxel limit
     assert summary["failed_transforms_by_status"] == {"failed_degenerate": 1}
+
+
+def test_fragmentation_counts_pieces_and_largest_piece_share():
+    labels = np.zeros((1, 10, 10), dtype=np.int16)
+    labels[0, 0:2, 0:2] = 1   # habitat 1: two pieces of 4 and 12 voxels
+    labels[0, 5:8, 5:9] = 1
+    labels[0, 0:5, 7:9] = 2   # habitat 2: one piece; habitat 3: empty (ignored)
+    result = habitat_fragmentation(labels, 3)
+    assert result["mean_pieces_per_habitat"] == pytest.approx((2 + 1) / 2)
+    assert result["largest_piece_share"] == pytest.approx((12 / 16 + 1.0) / 2)
+    assert np.isnan(habitat_fragmentation(np.zeros((1, 4, 4), np.int16), 2)["largest_piece_share"])
