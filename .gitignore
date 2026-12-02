@@ -1,0 +1,17 @@
+# Patient data: raw scans, clinical spreadsheet, resampled scans (never committed)
+data/
+# Manifest and ID reconciliation hold diagnosis labels: local only. The fold file holds only pseudonymised IDs
+# and is committed so every team trains and tests on identical folds.
+inputs/*
+!inputs/cv_splits.json
+# Results: patient-level files (per-patient metrics, habitat maps, overlays, inspection tables, MLflow) stay local;
+# the aggregate comparison tables and charts in outputs/reports/ are committed.
+outputs/*
+!outputs/reports/
+outputs/reports/**/habitat_maps_*.png
+mlflow.db
+mlruns/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,73 @@
+# Configuration for ADC resampling and the habitat-splitting benchmark.
+# Paths are relative to the project root. See docs/experiment_tracking.md and docs/habitat_methods.md.
+
+experiment_name: adc-habitat-benchmark
+run_name: habitat_benchmark
+
+paths:
+  # Raw data: one folder per patient with <ID>_ADC_x10minus6.nrrd and <ID>_SEG_ADCspace.nrrd, plus the spreadsheet.
+  raw_scans_dir: data/adc_data
+  clinical_spreadsheet: data/A_Diagnosis_10042026_MattinP2.xlsx
+  # Built from the raw data by scripts/build_manifest_and_splits.py; later steps read scan paths from the manifest.
+  manifest: inputs/manifest.csv
+  cv_splits: inputs/cv_splits.json
+  resampled_dir: data/resampled
+  data_inspection_dir: outputs/data_inspection   # per-patient inspection table + overlay images
+  parameter_selection_dir: outputs/parameter_selection   # evidence behind the weight-threshold and bin-count choices
+  runs_dir: outputs/runs
+  reports_dir: outputs/reports
+  mlflow_database: outputs/mlflow.db
+
+resampling:
+  target_spacing_xyz_mm: [1.5, 1.5, 6.0]   # in-plane x, in-plane y, slice; near the cohort median
+  crop_margin_mm: 10.0                      # tissue kept around the tumor bounding box
+  min_valid_interpolation_weight: 0.5       # keep a resampled voxel if >= this share of its interpolation weight
+                                            # comes from valid ADC (scripts/parameter_selection/select_min_valid_weight.py)
+  saturation_value: 4095.0                  # 12-bit ceiling; flagged, kept as a measured value
+  low_usable_coverage_threshold: 0.5        # flags a patient for review; never excludes automatically
+
+benchmark:
+  methods: [cohort_gmm, cohort_multiotsu, cohort_kmeans, per_tumor_gmm, depth_shells]
+  required_n_habitats: [2, 3, 4]
+  additional_check_n_habitats: [5]
+  min_valid_voxels: 50                      # below this a transform fails with failed_too_few_voxels
+  seed: 42
+  save_habitat_maps: true
+
+cohort_sampling:
+  voxels_per_patient: 2000                  # equal contribution per training patient
+
+gaussian_mixture:
+  covariance_type: diag
+  n_init: 5
+  max_iter: 500
+  tol: 1.0e-4
+  reg_covar: 1.0e-3                         # fraction of the feature variance added to each component
+
+kmeans:
+  n_init: 10
+  max_iter: 300
+
+multiotsu:
+  n_bins: 256                               # chosen by scripts/parameter_selection/select_multiotsu_bin_count.py
+  lower_percentile: 0.5
+  upper_percentile: 99.5
+
+evaluation:
+  feature_space: adc
+  max_samples_per_patient: 2000             # seeded sample for CH / silhouette / DB; null = every voxel
+  tiny_habitat_fraction: 0.01
+  tiny_habitat_min_voxels: 10
+
+stability:
+  n_refits: 5
+  training_subset_fraction: 0.8
+  reference_max_voxels_per_patient: 5000
+
+compute:
+  device: auto                              # auto = cuda when available, else cpu
+
+logging:
+  # INFO: per method/K/fold progress, fitted values, successes/failures, stability, timings.
+  # DEBUG: additionally every restart and every 10th GMM/K-means iteration (log-likelihood or center shift).
+  level: INFO
