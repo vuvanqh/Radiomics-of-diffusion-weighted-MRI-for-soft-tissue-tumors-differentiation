@@ -3,8 +3,8 @@
 Code: `src/habitat_analysis/evaluation.py`. Every function takes plain arrays or `SplitResult` objects, so it
 works for any habitat method.
 
-These metrics describe **the habitats themselves**: how distinct, how repeatable and how often present they
-are. None of them says whether habitats help tell benign from malignant tumors; the diagnostic benchmark
+These metrics describe **the habitats themselves**: how distinct, how repeatable, how coherent (one region or
+scattered pieces) and how often present they are. None of them says whether habitats help tell benign from malignant tumors; the diagnostic benchmark
 measures that separately. A method can score well here and be useless for diagnosis, or the other way round.
 
 Throughout, a running example: one tumor with 6 voxels, ADC values `[600, 650, 700, 1500, 1600, 1700]`,
@@ -104,6 +104,36 @@ directly. The subset-refit protocol creates comparable fits that share one held-
 
 `n_successful_refits` and `n_valid_refit_pairs` are reported. If a refit fails, fewer pairs exist, so a mean
 based on one pair can be told apart from a mean over all ten.
+
+## Fragmentation: one region or scattered pieces?
+
+A habitat can be one coherent region of the tumor, or salt-and-pepper speckle spread everywhere. Two habitat
+maps with identical voxel counts and identical ADC separation can look completely different in this respect.
+Speckled habitats are harder to interpret (they do not mark a *place* in the tumor) and their per-habitat
+features are noisier.
+
+For each patient and each habitat that is present:
+1. Find the **pieces**: groups of the habitat's voxels that touch each other by a face (3D connected components).
+2. Count the pieces, and measure the share of the habitat's voxels that lie in its **largest piece**.
+
+Then average over the patient's habitats:
+- **mean_pieces_per_habitat**: 1 = every habitat is a single region; 20 = on average each habitat is broken into
+  20 separate pieces.
+- **largest_piece_share**: 1 = each habitat is one region; 0.1 = the biggest piece holds only 10% of the
+  habitat, the rest is scattered.
+
+*Example*: habitat 1 has two pieces of 4 and 12 voxels, habitat 2 is one piece of 10 voxels, habitat 3 is empty.
+Pieces per habitat = (2 + 1) / 2 = 1.5; largest-piece share = (12/16 + 10/10) / 2 = 0.875. The empty habitat is
+skipped here; it is counted by the empty-habitat rate.
+
+How to read it:
+- Voxel-wise ADC clustering (cohort and per-tumor methods) is expected to fragment, because neighboring voxels
+  with noisy ADC can land in different habitats. Spatially regularized methods (HMRF smoothing, superpixels)
+  exist to reduce this, and this metric is how that reduction is measured.
+- Depth shells are fragment-free by construction (concentric bands), so they mark the lower bound.
+- Voxels without usable ADC break pieces apart too, so tumors with many missing voxels look slightly more
+  fragmented. Compare methods on the same patients rather than patients with each other.
+- Like the other metrics, low fragmentation says nothing about diagnostic value on its own.
 
 ## Habitat availability: empty, tiny and failed
 

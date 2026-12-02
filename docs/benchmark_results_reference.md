@@ -27,6 +27,8 @@ fold.
 | `separation_n_samples` | Voxels used (seeded sample, up to 2000). |
 | `separation_n_habitats_present` | Habitats present in that sample. |
 | `separation_undefined_reason` | Why a metric is NaN. |
+| `mean_pieces_per_habitat` | Average number of separate pieces (3D connected components) per non-empty habitat; 1 = solid regions. |
+| `largest_piece_share` | Average share of each habitat's voxels in its largest piece; 1 = one region, lower = scattered. |
 | `bic` | Per-tumor GMM only: BIC of this patient's fit. |
 | `bic_applicability` | `per_patient`, `per_fold_see_fold_metrics` (cohort GMM), or `not_applicable`. |
 
@@ -59,7 +61,7 @@ Full parameters and the training patient list are also in `fitted_models/<method
 - **Availability:** `n_transforms`, `n_successful_transforms`, `n_failed_transforms`,
   `failed_transforms_by_status` (JSON), `n_requested_habitats`, `n_empty_habitats`, `empty_habitat_rate`,
   `pct_patients_with_empty_habitat`, `n_tiny_habitats`, `tiny_habitat_rate`.
-- **Separation:** `<metric>_median`, `_q1`, `_q3` and `_n_defined`, over successful held-out patients.
+- **Separation and fragmentation:** `<metric>_median`, `_q1`, `_q3` and `_n_defined` for silhouette, Calinski-Harabasz, Davies-Bouldin, `mean_pieces_per_habitat` and `largest_piece_share`, over successful held-out patients.
 - **BIC:** `bic_summary` (cohort: mean over folds; per-tumor: median over patients), `bic_preferred_share`
   (share of folds or patients where this K has the lowest BIC among the required K), and
   `bic_preference_basis`.

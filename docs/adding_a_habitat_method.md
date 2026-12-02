@@ -66,10 +66,11 @@ per-feature scaling. K-means does **not**: standardize or weight the features yo
 
 ```python
 from habitat_analysis.data_models import AssignmentSet
-from habitat_analysis.evaluation import separation_metrics, habitat_availability, adjusted_rand_stability
+from habitat_analysis.evaluation import separation_metrics, habitat_availability, habitat_fragmentation, adjusted_rand_stability
 labels = result.habitat_labels.ravel()[case.valid_voxel_flat_indices()]
 separation_metrics(labels, my_features_or_adc, max_samples=2000, seed=42, sample_key=case.patient_id)
 habitat_availability(results, n_habitats=3)
+habitat_fragmentation(result.habitat_labels, n_habitats=3)   # pieces per habitat, largest-piece share
 adjusted_rand_stability([AssignmentSet.from_result(r, reference_indices) for r in refit_results])
 ```
 
