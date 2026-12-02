@@ -96,7 +96,7 @@ def test_nonconstant_image_error_against_complete_resampling():
         errors[weight] = np.abs(sitk.GetArrayFromImage(got.adc) - sitk.GetArrayFromImage(truth.adc))[kept].max()
         coverages[weight] = got.resampling_report["usable_coverage"]
     # Voxels next to the hole are averaged from fewer neighbors, so they deviate slightly from the complete image;
-    # the default threshold (0.5) keeps that under 0.2% of a typical ADC of ~1000, and stricter thresholds trade
+    # a threshold of 0.5 keeps that under 0.2% of a typical ADC of ~1000, and stricter thresholds trade
     # coverage for accuracy.
     assert errors[0.5] < 2.0, errors
     assert all(errors[a] >= errors[b] for a, b in zip(thresholds, thresholds[1:])), errors

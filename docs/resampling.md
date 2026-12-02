@@ -60,7 +60,7 @@ look plausible.
    contribute nothing. The second result, the **valid weight**, is the share of the interpolation that came
    from real measurements: 1 = all neighbors valid, 0.4 = only 40% of the weight came from valid voxels.
 4. **Keep** a tumor voxel only if its valid weight is at least `resampling.min_valid_interpolation_weight`
-   (default 0.5), so no value rests on a small minority of neighbors. Points outside the source image have
+   (default 0.75, chosen from real scans below), so no value rests on a minority of neighbors. Points outside the source image have
    weight 0 and are never kept.
 
 Unlike the earlier B-spline approach, no hole-filling and no exclusion margin are needed: linear
@@ -75,19 +75,43 @@ interpolation only uses the immediate neighbors, so a missing voxel cannot influ
   |---|---|---|
   | 0.01 | 99.2% | 1.7 |
   | 0.25 | 98.3% | 1.7 |
-  | **0.5 (default)** | **97.1%** | **0.7** |
-  | 0.75 | 96.9% | 0.0 |
+  | 0.5 | 97.1% | 0.7 |
+  | **0.75 (default)** | **96.9%** | **0.0** |
   | 1.0 | 96.9% | 0.0 |
 
   For comparison, the earlier B-spline approach (margin 1) kept 93.7% with a worst error of 10 on the same image.
 - a sharp edge between dense tissue (500) and a clipped region (4095): every kept value stays within
   [500, 4095].
 
-**Real-scan check of the threshold:** `scripts/parameter_selection/select_min_valid_weight.py` hides a block
-of real voxels in 8 clean scans and compares against the complete scans. It also reports coverage on the scans
-with the most missing ADC (P045, P004, P073, P005, P084, P107). Results go to
-`outputs/parameter_selection/min_valid_weight_*.csv`. If they show a better trade-off than 0.5, change the
-config value and resample again.
+**How the threshold was chosen on real scans** (`scripts/parameter_selection/select_min_valid_weight.py`,
+results in `outputs/parameter_selection/min_valid_weight_*.csv`). In 8 real scans with no missing tumor
+voxels, a block of real voxels (about a third of the tumor extent per axis) was hidden, resampled, and compared
+with resampling the complete scan. Error is in ADC units (typical tumor ADC is 500-3000):
+
+| Min valid weight | Worst kept voxel | Median of per-scan 99th percentile | Median usable tumor |
+|---|---|---|---|
+| 0.01 | 473 | 83 | 93.6% |
+| 0.25 | 329 | 61 | 92.3% |
+| 0.5 | 284 | 21 | 90.1% |
+| **0.75 (default)** | **103** | **0** | **89.5%** |
+| 1.0 | 0 | 0 | 88.2% |
+
+Usable tumor on the scans with the most missing ADC:
+
+| Patient | 0.5 | **0.75** | 1.0 |
+|---|---|---|---|
+| P004 | 79% | **73%** | 63% |
+| P005 | 92% | **87%** | 78% |
+| P045 | 39% | **28%** | 17% |
+| P073 | 89% | **75%** | 49% |
+| P084 | 95% | **87%** | 77% |
+| P107 | 99% | **92%** | 62% |
+
+**Decision: 0.75.** Real tissue texture is much rougher than the synthetic image: a voxel averaged from only
+half of its neighbors was off by about 20 units at the 99th percentile (about 1.5% of a typical ADC). At 0.75,
+99% of kept voxels match the complete scan exactly, for 0.6 percentage points less coverage than 0.5. At 1.0
+the error vanishes entirely, but gap-heavy patients lose much more tumor (P073 drops to 49%). The threshold is
+a config value; changing it requires resampling and the benchmark to be rerun.
 
 **Patients flagged `low_usable_coverage`** (< 50% usable) are listed in `data/resampled/resampled_manifest.csv`
 after resampling. The flag **only triggers review**; it never excludes a patient. A patient is excluded

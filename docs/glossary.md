@@ -31,7 +31,7 @@ matrix records how the scan's grid is rotated in physical space. "Oblique" means
 **Segmentation / tumor mask.** A second image of the same grid where each voxel says which structure it belongs
 to. In this dataset label `1` is the tumor; we use `mask == 1` as the *anatomical tumor mask*.
 
-**Valid-ADC mask.** The tumor voxels whose ADC value is usable: after resampling, at least half of the voxel's
+**Valid-ADC mask.** The tumor voxels whose ADC value is usable: after resampling, at least 75% of the voxel's
 interpolated value comes from real measurements rather than placeholders. Always a subset of the tumor mask.
 
 **Resampling / interpolation.** Re-computing an image on a new voxel grid. Values between the original sample

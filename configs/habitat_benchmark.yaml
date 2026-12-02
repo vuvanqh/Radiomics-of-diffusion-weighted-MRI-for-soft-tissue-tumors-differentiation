@@ -21,7 +21,7 @@ paths:
 resampling:
   target_spacing_xyz_mm: [1.5, 1.5, 6.0]   # in-plane x, in-plane y, slice; near the cohort median
   crop_margin_mm: 10.0                      # tissue kept around the tumor bounding box
-  min_valid_interpolation_weight: 0.5       # keep a resampled voxel if >= this share of its interpolation weight
+  min_valid_interpolation_weight: 0.75      # keep a resampled voxel if >= this share of its interpolation weight
                                             # comes from valid ADC (scripts/parameter_selection/select_min_valid_weight.py)
   saturation_value: 4095.0                  # 12-bit ceiling; flagged, kept as a measured value
   low_usable_coverage_threshold: 0.5        # flags a patient for review; never excludes automatically
