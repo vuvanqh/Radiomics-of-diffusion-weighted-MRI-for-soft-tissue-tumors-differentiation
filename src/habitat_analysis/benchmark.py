@@ -25,7 +25,12 @@ import pandas as pd
 import torch
 
 from habitat_analysis.data_models import AssignmentSet, Fold, PatientCase, SplitResult
-from habitat_analysis.evaluation import adjusted_rand_stability, habitat_availability, separation_metrics
+from habitat_analysis.evaluation import (
+    adjusted_rand_stability,
+    habitat_availability,
+    habitat_fragmentation,
+    separation_metrics,
+)
 from habitat_analysis.splitters import (
     COHORT_METHOD_IDS,
     CohortGMMSplitter,
@@ -239,6 +244,8 @@ class HabitatBenchmark:
                 "davies_bouldin": scores["davies_bouldin"], "separation_n_samples": scores["n_samples_used"],
                 "separation_n_habitats_present": scores["n_labels_present"],
                 "separation_undefined_reason": scores["undefined_reason"]}
+        row |= (habitat_fragmentation(result.habitat_labels, result.n_habitats) if result.succeeded
+                else {"mean_pieces_per_habitat": np.nan, "largest_piece_share": np.nan})
         is_per_tumor_gmm = result.method_id == "per_tumor_gmm"
         row["bic"] = result.metadata.get("bic", np.nan) if is_per_tumor_gmm else np.nan
         row["bic_applicability"] = {"per_tumor_gmm": "per_patient", "cohort_gmm": "per_fold_see_fold_metrics"}.get(
@@ -285,7 +292,8 @@ class HabitatBenchmark:
                    "is_additional_check": n_habitats in self.additional_check,
                    **{k: v for k, v in availability.items() if k != "failed_transforms_by_status"},
                    "failed_transforms_by_status": json.dumps(availability["failed_transforms_by_status"])}
-            for metric in ("silhouette", "calinski_harabasz", "davies_bouldin"):
+            for metric in ("silhouette", "calinski_harabasz", "davies_bouldin", "mean_pieces_per_habitat",
+                           "largest_piece_share"):
                 values = ok[metric].dropna()
                 row[f"{metric}_median"] = values.median() if len(values) else np.nan
                 row[f"{metric}_q1"] = values.quantile(0.25) if len(values) else np.nan

@@ -40,6 +40,8 @@ PANELS = (
     ("ari_median", "Stability ARI (median)", "1 = identical on refit; see stability_type"),
     ("empty_habitat_rate", "Empty-habitat rate", "share of requested habitats with 0 voxels"),
     ("n_failed_transforms", "Failed transforms", "patients without a usable split"),
+    ("mean_pieces_per_habitat_median", "Pieces per habitat (median)", "1 = one solid region; higher = scattered"),
+    ("largest_piece_share_median", "Largest-piece share (median)", "1 = habitat is one region; lower = scattered"),
 )
 
 
@@ -66,7 +68,7 @@ def plot_metric_by_k(summary: pd.DataFrame, out_path: Path) -> None:
     additional = sorted(summary.loc[summary["is_additional_check"], "n_habitats"].unique())
     plt.rcParams.update({"font.size": 9, "axes.edgecolor": GRIDLINE, "axes.labelcolor": TEXT_SECONDARY,
                          "xtick.color": TEXT_SECONDARY, "ytick.color": TEXT_SECONDARY})
-    fig, axes = plt.subplots(2, 3, figsize=(13, 7.5), facecolor="#ffffff")
+    fig, axes = plt.subplots(2, 4, figsize=(17, 7.5), facecolor="#ffffff")
     for ax, (column, title, hint) in zip(axes.ravel(), PANELS):
         for method_id, (color, marker) in styles.items():
             rows = summary[summary["method_id"] == method_id].sort_values("n_habitats")

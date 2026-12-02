@@ -89,6 +89,7 @@ def log_summary_table(logger, summary: pd.DataFrame) -> None:
         "empty": summary["empty_habitat_rate"].map(lambda v: f"{v:.0%}" if pd.notna(v) else "-"),
         "silhouette": summary["silhouette_median"].map(lambda v: f"{v:.2f}" if pd.notna(v) else "-"),
         "ARI": summary["ari_median"].map(lambda v: f"{v:.2f}" if pd.notna(v) else "-"),
+        "pieces/habitat": summary["mean_pieces_per_habitat_median"].map(lambda v: f"{v:.1f}" if pd.notna(v) else "-"),
         "stability type": summary["stability_type"],
     })
     logger.info("")

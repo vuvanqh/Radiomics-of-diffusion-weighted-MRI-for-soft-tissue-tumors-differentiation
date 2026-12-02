@@ -4,6 +4,7 @@
   chosen feature space? Computed per patient on a reproducible voxel sample.
 * Stability (adjusted Rand index): does refitting give the same assignment for the same voxels?
 * Availability: are the requested habitats actually present in each patient?
+* Fragmentation: is each habitat one coherent region or scattered into many small pieces?
 
 None of these say whether habitats help diagnosis; that is measured separately by the diagnostic benchmark.
 See docs/evaluation_metrics.md for plain-language definitions.
@@ -17,6 +18,7 @@ from collections.abc import Sequence
 
 import numpy as np
 import torch
+from scipy import ndimage
 from sklearn.metrics import adjusted_rand_score
 
 from habitat_analysis.data_models import AssignmentSet, SplitResult
@@ -112,6 +114,28 @@ def adjusted_rand_stability(assignment_sets: Sequence[AssignmentSet]) -> dict:
     if not scores:
         return {"ari_mean": np.nan, "ari_min": np.nan, "n_valid_refit_pairs": 0}
     return {"ari_mean": float(np.mean(scores)), "ari_min": float(np.min(scores)), "n_valid_refit_pairs": len(scores)}
+
+
+def habitat_fragmentation(habitat_labels: np.ndarray, n_habitats: int) -> dict:
+    """How scattered each habitat is in one patient, averaged over the habitats that are present.
+
+    A piece is a 3D connected component of one habitat's voxels (voxels touching by a face). Returns:
+    * mean_pieces_per_habitat: 1 = every habitat is one solid region; large = speckled, salt-and-pepper habitats.
+    * largest_piece_share: share of each habitat's voxels lying in its largest piece (1 = one region, near 0 =
+      many pieces of similar size).
+    Voxels without usable ADC (label 0) separate pieces, so missing-data holes also count as gaps.
+    """
+    pieces, largest_shares = [], []
+    for habitat in range(1, n_habitats + 1):
+        components, n_components = ndimage.label(habitat_labels == habitat)
+        if n_components == 0:
+            continue  # empty habitat: counted by habitat_availability, not here
+        sizes = np.bincount(components.ravel())[1:]
+        pieces.append(n_components)
+        largest_shares.append(sizes.max() / sizes.sum())
+    if not pieces:
+        return {"mean_pieces_per_habitat": np.nan, "largest_piece_share": np.nan}
+    return {"mean_pieces_per_habitat": float(np.mean(pieces)), "largest_piece_share": float(np.mean(largest_shares))}
 
 
 def habitat_availability(
